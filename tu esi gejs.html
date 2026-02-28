@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>gey</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --fg: #f0ece0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    overflow: hidden;
+    position: relative;
+    cursor: default;
+    transition: background 0.2s;
+  }
+
+  /* ─── SCENE ─── */
+  .scene {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    position: relative;
+    z-index: 10;
+    transition: transform 0.05s;
+  }
+
+  .headline {
+    font-size: clamp(3rem, 10vw, 8rem);
+    letter-spacing: 0.06em;
+    text-align: center;
+    line-height: 1;
+    color: var(--fg);
+    text-shadow: 4px 4px 0 #333;
+    transition: transform 0.3s, opacity 0.3s;
+  }
+
+  .sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    opacity: 0.4;
+    text-transform: uppercase;
+    transition: opacity 0.3s;
+  }
+
+  /* ─── CHECKBOX ─── */
+  .check-wrap {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    cursor: pointer;
+  }
+
+  .check-wrap input {
+    position: absolute;
+    opacity: 0;
+    width: 0; height: 0;
+  }
+
+  .box {
+    width: 100px;
+    height: 100px;
+    border: 4px solid var(--fg);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    position: relative;
+    overflow: visible;
+  }
+
+  .check-wrap:hover .box {
+    transform: scale(1.08);
+    box-shadow: 0 0 30px rgba(240,236,224,0.25);
+  }
+
+  .checkmark {
+    width: 52px;
+    height: 52px;
+    stroke: var(--fg);
+    stroke-width: 5;
+    stroke-dasharray: 80;
+    stroke-dashoffset: 80;
+    fill: none;
+    transition: stroke-dashoffset 0.3s ease;
+  }
+
+  /* pre-draw check on hover */
+  .check-wrap:hover .checkmark {
+    stroke-dashoffset: 0;
+  }
+
+  /* ─── SHAKE ─── */
+  @keyframes shake {
+    0%   { transform: translate(0,0) rotate(0deg); }
+    10%  { transform: translate(-8px,-6px) rotate(-3deg); }
+    20%  { transform: translate(10px,8px) rotate(3deg); }
+    30%  { transform: translate(-12px,4px) rotate(-5deg); }
+    40%  { transform: translate(14px,-10px) rotate(5deg); }
+    50%  { transform: translate(-6px,12px) rotate(-2deg); }
+    60%  { transform: translate(10px,-6px) rotate(4deg); }
+    70%  { transform: translate(-14px,8px) rotate(-4deg); }
+    80%  { transform: translate(8px,10px) rotate(2deg); }
+    90%  { transform: translate(-10px,-8px) rotate(-3deg); }
+    100% { transform: translate(0,0) rotate(0deg); }
+  }
+
+  @keyframes explode-out {
+    0%   { transform: scale(1); opacity: 1; }
+    40%  { transform: scale(1.6); opacity: 1; }
+    100% { transform: scale(0.2) rotate(720deg); opacity: 0; }
+  }
+
+  /* ─── SHARDS ─── */
+  .shard {
+    position: fixed;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0;
+    border-radius: 2px;
+  }
+
+  @keyframes shard-fly {
+    0%   { opacity: 1; transform: translate(0,0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: var(--tx) rotate(var(--rot)) scale(0.3); }
+  }
+
+  /* ─── RAINBOW BACKGROUND ─── */
+  .rainbow-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.6s;
+    background: linear-gradient(
+      135deg,
+      #ff0000 0%,
+      #ff7700 14.28%,
+      #ffee00 28.57%,
+      #00cc44 42.85%,
+      #0099ff 57.14%,
+      #6600ff 71.42%,
+      #ff00cc 85.71%,
+      #ff0000 100%
+    );
+    background-size: 400% 400%;
+    animation: none;
+  }
+
+  @keyframes rainbow-shift {
+    0%   { background-position: 0% 0%; }
+    50%  { background-position: 100% 100%; }
+    100% { background-position: 0% 0%; }
+  }
+
+  /* ─── BROKEN PIECES ─── */
+  .broken-piece {
+    position: fixed;
+    z-index: 30;
+    font-family: 'Bebas Neue', sans-serif;
+    pointer-events: none;
+    opacity: 0;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.5);
+    mix-blend-mode: multiply;
+  }
+
+  @keyframes piece-float {
+    0%   { opacity: 1; transform: var(--start-t); }
+    100% { opacity: 0; transform: var(--end-t); }
+  }
+
+  /* ─── RIPPLE ─── */
+  .ripple {
+    position: fixed;
+    border-radius: 50%;
+    border: 3px solid white;
+    pointer-events: none;
+    z-index: 40;
+    opacity: 0;
+  }
+
+  @keyframes ripple-expand {
+    0%   { transform: translate(-50%,-50%) scale(0); opacity: 0.8; }
+    100% { transform: translate(-50%,-50%) scale(20); opacity: 0; }
+  }
+
+  /* ─── STARS / SPARKLES ─── */
+  .sparkle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 60;
+    font-size: 1.5rem;
+    opacity: 0;
+  }
+
+  @keyframes sparkle-pop {
+    0%   { opacity: 1; transform: translate(-50%,-50%) scale(0) rotate(0deg); }
+    50%  { opacity: 1; transform: translate(-50%,-50%) scale(1.4) rotate(180deg); }
+    100% { opacity: 0; transform: translate(-50%,-50%) scale(0.5) rotate(360deg) translateY(-80px); }
+  }
+
+  /* ─── FINAL RAINBOW STRIPES ─── */
+  .stripe {
+    position: fixed;
+    left: 0; right: 0;
+    z-index: 5;
+    opacity: 0;
+    transform-origin: center;
+  }
+
+  @keyframes stripe-in {
+    0%   { opacity: 0; transform: scaleY(0) translateX(var(--offset)); }
+    60%  { opacity: 1; transform: scaleY(1) translateX(0); }
+    100% { opacity: 1; transform: scaleY(1) translateX(0); }
+  }
+
+  /* ─── DONE TEXT ─── */
+  .done-text {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    z-index: 100;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 20vw, 16rem);
+    letter-spacing: 0.05em;
+    background: linear-gradient(90deg, #ff0000, #ff7700, #ffee00, #00cc44, #0099ff, #6600ff, #ff00cc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    opacity: 0;
+    pointer-events: none;
+    text-align: center;
+    line-height: 1;
+    filter: drop-shadow(0 0 30px rgba(255,255,255,0.6));
+  }
+
+  @keyframes done-explode {
+    0%   { opacity: 0; transform: translate(-50%,-50%) scale(0) rotate(-10deg); }
+    60%  { opacity: 1; transform: translate(-50%,-50%) scale(1.15) rotate(2deg); }
+    80%  { opacity: 1; transform: translate(-50%,-50%) scale(0.95) rotate(0deg); }
+    100% { opacity: 1; transform: translate(-50%,-50%) scale(1) rotate(0deg); }
+  }
+
+  /* glitter overlay */
+  .glitter {
+    position: fixed;
+    inset: 0;
+    z-index: 7;
+    pointer-events: none;
+    opacity: 0;
+    background-image:
+      radial-gradient(circle, white 1px, transparent 1px),
+      radial-gradient(circle, white 1px, transparent 1px),
+      radial-gradient(circle, rgba(255,255,255,0.6) 1px, transparent 1px);
+    background-size: 80px 80px, 120px 120px, 60px 60px;
+    background-position: 0 0, 40px 40px, 20px 20px;
+    animation: none;
+  }
+
+  @keyframes glitter-twinkle {
+    0%,100% { opacity: 0.3; }
+    50%      { opacity: 0.8; }
+  }
+</style>
+</head>
+<body>
+
+<div class="rainbow-bg" id="rainbowBg"></div>
+<div class="glitter" id="glitter"></div>
+
+<!-- rainbow stripes injected by JS -->
+
+<div class="scene" id="scene">
+  <div class="headline" id="headline">Vai tu esi gejs?</div>
+  <label class="check-wrap" id="checkWrap">
+    <input type="checkbox" id="cb">
+    <div class="box" id="box">
+      <svg class="checkmark" viewBox="0 0 52 52" id="svgCheck">
+        <polyline points="10,28 22,40 42,14"/>
+      </svg>
+    </div>
+  </label>
+  <div class="sub" id="sub">KPDBV</div>
+</div>
+
+<div class="done-text" id="doneText">TU ESI GEJS!</div>
+
+<script>
+const cb = document.getElementById('cb');
+const box = document.getElementById('box');
+const scene = document.getElementById('scene');
+const rainbowBg = document.getElementById('rainbowBg');
+const glitter = document.getElementById('glitter');
+const doneText = document.getElementById('doneText');
+const headline = document.getElementById('headline');
+const sub = document.getElementById('sub');
+
+const COLORS = ['#ff0000','#ff7700','#ffee00','#00cc44','#0099ff','#6600ff','#ff00cc','#ff6699','#00ffee'];
+const SPARKLES = ['★','✦','✸','💥','🌈','✨','🎉','⚡','🔥','💫'];
+
+let exploded = false;
+
+cb.addEventListener('change', () => {
+  if (exploded) return;
+  exploded = true;
+  triggerExplosion();
+});
+
+function triggerExplosion() {
+  const rect = box.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  // 1. Shake scene briefly
+  scene.style.animation = 'shake 0.5s ease';
+
+  // 2. Flash white
+  const flash = document.createElement('div');
+  flash.style.cssText = `position:fixed;inset:0;background:white;z-index:200;pointer-events:none;opacity:1;transition:opacity 0.3s;`;
+  document.body.appendChild(flash);
+  setTimeout(() => flash.style.opacity = '0', 50);
+  setTimeout(() => flash.remove(), 400);
+
+  // 3. Explode checkbox
+  setTimeout(() => {
+    box.style.animation = 'explode-out 0.4s ease forwards';
+  }, 100);
+
+  // 4. Ripple waves
+  for (let i = 0; i < 4; i++) {
+    setTimeout(() => spawnRipple(cx, cy), i * 120);
+  }
+
+  // 5. Shards
+  for (let i = 0; i < 30; i++) {
+    setTimeout(() => spawnShard(cx, cy), Math.random() * 200);
+  }
+
+  // 6. Sparkles
+  for (let i = 0; i < 25; i++) {
+    setTimeout(() => spawnSparkle(cx, cy), Math.random() * 400);
+  }
+
+  // 7. Crack / break the scene text
+  setTimeout(() => {
+    headline.style.transform = 'skew(20deg,5deg) translateX(-60px)';
+    headline.style.opacity = '0';
+    sub.style.opacity = '0';
+  }, 300);
+
+  // 8. Broken word pieces fly
+  setTimeout(() => {
+    const words = ['CHECK','THIS','BOX','GONE','BOOM','WOW','!!!','#@!%','BYE'];
+    words.forEach((w, i) => spawnBrokenPiece(w, i));
+  }, 350);
+
+  // 9. Rainbow stripes fly in
+  setTimeout(() => {
+    buildStripes();
+  }, 500);
+
+  // 10. Rainbow background
+  setTimeout(() => {
+    rainbowBg.style.opacity = '0.85';
+    rainbowBg.style.animation = 'rainbow-shift 3s ease infinite';
+    glitter.style.opacity = '0.5';
+    glitter.style.animation = 'glitter-twinkle 1.5s ease infinite';
+    document.body.style.background = '#fff';
+  }, 700);
+
+  // 11. Done text
+  setTimeout(() => {
+    doneText.style.animation = 'done-explode 0.7s cubic-bezier(0.175,0.885,0.32,1.275) forwards';
+    scene.style.display = 'none';
+  }, 900);
+
+  // 12. Confetti rain
+  setTimeout(() => {
+    for (let i = 0; i < 60; i++) {
+      setTimeout(() => spawnConfetti(), i * 40);
+    }
+  }, 600);
+}
+
+function spawnRipple(cx, cy) {
+  const r = document.createElement('div');
+  r.className = 'ripple';
+  r.style.cssText = `left:${cx}px;top:${cy}px;width:60px;height:60px;border-color:${COLORS[Math.floor(Math.random()*COLORS.length)]};`;
+  r.style.animation = 'ripple-expand 0.8s ease-out forwards';
+  document.body.appendChild(r);
+  setTimeout(() => r.remove(), 900);
+}
+
+function spawnShard(cx, cy) {
+  const s = document.createElement('div');
+  s.className = 'shard';
+  const w = 6 + Math.random() * 20;
+  const h = 4 + Math.random() * 14;
+  const angle = Math.random() * 360;
+  const dist = 80 + Math.random() * 300;
+  const tx = Math.cos(angle * Math.PI/180) * dist;
+  const ty = Math.sin(angle * Math.PI/180) * dist - 100;
+  s.style.cssText = `
+    left:${cx}px; top:${cy}px;
+    width:${w}px; height:${h}px;
+    background:${COLORS[Math.floor(Math.random()*COLORS.length)]};
+    --tx: translate(${tx}px, ${ty}px);
+    --rot: ${-180 + Math.random()*360}deg;
+    animation: shard-fly ${0.4 + Math.random()*0.5}s ease-out forwards;
+    transform-origin: center;
+    border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+  `;
+  document.body.appendChild(s);
+  setTimeout(() => s.remove(), 1000);
+}
+
+function spawnSparkle(cx, cy) {
+  const el = document.createElement('div');
+  el.className = 'sparkle';
+  const spread = 200;
+  el.style.cssText = `
+    left:${cx + (Math.random()-0.5)*spread}px;
+    top:${cy + (Math.random()-0.5)*spread}px;
+    font-size:${1+Math.random()*2}rem;
+    animation: sparkle-pop ${0.5+Math.random()*0.6}s ease forwards;
+  `;
+  el.textContent = SPARKLES[Math.floor(Math.random()*SPARKLES.length)];
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+}
+
+function spawnBrokenPiece(text, idx) {
+  const el = document.createElement('div');
+  el.className = 'broken-piece';
+  const startX = 20 + Math.random() * (window.innerWidth - 40);
+  const startY = 20 + Math.random() * (window.innerHeight - 40);
+  const endX = startX + (Math.random()-0.5)*400;
+  const endY = startY - 100 - Math.random()*300;
+  const rot = (Math.random()-0.5)*60;
+  el.style.cssText = `
+    left:${startX}px; top:${startY}px;
+    font-size:${3+Math.random()*5}rem;
+    color:${COLORS[idx % COLORS.length]};
+    --start-t: translate(-50%,-50%) scale(0) rotate(0deg);
+    --end-t:   translate(calc(-50% + ${endX-startX}px), calc(-50% + ${endY-startY}px)) scale(0.5) rotate(${rot}deg);
+    animation: piece-float 1.2s ease forwards;
+  `;
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+function buildStripes() {
+  const stripeColors = ['#ff0000','#ff7700','#ffee00','#00cc44','#0099ff','#6600ff','#ff00cc'];
+  const h = window.innerHeight / stripeColors.length;
+  stripeColors.forEach((c, i) => {
+    const s = document.createElement('div');
+    s.className = 'stripe';
+    const offset = (Math.random() > 0.5 ? 1 : -1) * (100 + Math.random()*200);
+    s.style.cssText = `
+      top:${i * h}px;
+      height:${h + 2}px;
+      background:${c};
+      opacity:0;
+      --offset:${offset}px;
+      animation: stripe-in 0.6s ${i * 0.06}s cubic-bezier(0.22,1,0.36,1) forwards;
+    `;
+    document.body.appendChild(s);
+  });
+}
+
+function spawnConfetti() {
+  const el = document.createElement('div');
+  const size = 6 + Math.random() * 12;
+  el.style.cssText = `
+    position:fixed;
+    left:${Math.random()*100}vw;
+    top:-20px;
+    width:${size}px;
+    height:${size * (Math.random() > 0.5 ? 0.4 : 1)}px;
+    background:${COLORS[Math.floor(Math.random()*COLORS.length)]};
+    border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+    z-index:80;
+    pointer-events:none;
+    transform: rotate(${Math.random()*360}deg);
+    animation: confetti-fall ${1+Math.random()*2}s ease-in forwards;
+  `;
+  // inject keyframe dynamically
+  const fallY = window.innerHeight + 40;
+  const drift = (Math.random()-0.5)*200;
+  el.style.setProperty('--drift', drift+'px');
+  el.style.setProperty('--fall', fallY+'px');
+
+  const styleEl = document.createElement('style');
+  const uid = 'cf' + Date.now() + Math.random().toString(36).slice(2);
+  styleEl.textContent = `@keyframes ${uid} {
+    0%   { transform: translate(0,0) rotate(0deg); opacity: 1; }
+    100% { transform: translate(${drift}px, ${fallY}px) rotate(${(Math.random()-0.5)*720}deg); opacity: 0; }
+  }`;
+  document.head.appendChild(styleEl);
+  el.style.animation = `${uid} ${1+Math.random()*2}s ease-in forwards`;
+
+  document.body.appendChild(el);
+  setTimeout(() => { el.remove(); styleEl.remove(); }, 3000);
+}
+</script>
+</body>
+</html>
